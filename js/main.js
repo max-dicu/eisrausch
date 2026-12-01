@@ -272,7 +272,7 @@
     PL.crash = { why, speed: Math.round((speed || PL.v) * 3.6), t: 0, spin: (Math.random() - .5) * 8, roll: (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 4), vx: PL.v };
     S.state = 'crash'; SAVE.stats.crashes++; persist();
     const cliff = why === 'Abgestürzt';
-    RAG = ER.Ragdoll(scene, S.line, PL.veh, PL.veh.adv ? { c1: PL.veh.c1, c2: PL.veh.c2, helm: SAVE.custom.helm } : SAVE.custom, PL, { cliff, g: S.gravity, up: /Landung|gelandet/.test(why) ? 1 : 2.5, spin: /Baum|Felsen|Hindernis|Eiszapfen|Haus|Bande|Eiswand/.test(why) ? 10 : 4, side: cliff ? Math.sign(PL.d) : 0 });
+    RAG = ER.Ragdoll(scene, S.line, PL.veh, PL.veh.adv ? { c1: PL.veh.c1, c2: PL.veh.c2, helm: SAVE.custom.helm, walrus: SAVE.custom.walrus } : SAVE.custom, PL, { cliff, g: S.gravity, up: /Landung|gelandet/.test(why) ? 1 : 2.5, spin: /Baum|Felsen|Hindernis|Eiszapfen|Haus|Bande|Eiswand/.test(why) ? 10 : 4, side: cliff ? Math.sign(PL.d) : 0 });
     RAG.onHit = (k) => { SFX.land(k); };
     SPRAY.burst(ER.world(S.line, PL.s, PL.d, .3), 90, 7); VM.visible = false;
     PL.crash.cam = camera.position.clone(); PL.crash.look = new T.Vector3();
@@ -499,7 +499,9 @@
       else toast('Zu wenig Münzen'); renderGarage(); updateTop(); });
     // Farben
     const sw = (key, label) => `<div class="cRow"><span>${label}</span>${ER.COLORS.map((c) => `<button class="sw${SAVE.custom[key] === c ? ' on' : ''}" data-k="${key}" data-c="${c}" style="background:${c}"></button>`).join('')}</div>`;
-    $('custom').innerHTML = sw('c1', 'Hauptfarbe') + sw('c2', 'Akzent') + sw('helm', 'Handschuhe & Helm');
+    const wOwn = !!SAVE.walrusOwned, wOn = SAVE.custom.walrus === 'on';
+    $('custom').innerHTML = sw('c1', 'Hauptfarbe') + sw('c2', 'Akzent') + sw('helm', 'Handschuhe & Helm') + `<div class="cRow"><span>🦭 Mini-Walross</span><button class="tab sm" id="bWal">${wOwn ? (wOn ? '✔ sitzt auf deinem Fahrzeug – abnehmen' : 'Draufsetzen') : 'Kaufen · 2500 🪙'}</button></div>`;
+    $('bWal').onclick = () => { if (!SAVE.walrusOwned) { if (SAVE.coins < 2500) { toast('Zu wenig Münzen'); return; } SAVE.coins -= 2500; SAVE.walrusOwned = true; SAVE.custom.walrus = 'on'; SFX.coin(); toast('🦭 Das Mini-Walross fährt jetzt mit!'); } else { SAVE.custom.walrus = wOn ? 'off' : 'on'; SFX.click(); } persist(); updateTop(); renderGarage(); };
     $('custom').querySelectorAll('.sw').forEach((b) => b.onclick = () => { SAVE.custom[b.dataset.k] = b.dataset.c; persist(); SFX.click(); renderGarage(); });
     $('garInfo').textContent = `${SAVE.owned.length} von ${ER.VEH.length} Fahrzeugen in deiner Garage`;
   }

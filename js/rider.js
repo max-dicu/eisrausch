@@ -46,8 +46,19 @@
     return g;
   }
 
+  // ---------- Mini-Plüsch-Walross (Zubehör) ----------
+  ER.miniWalrus = function () {
+    const g = new T.Group(), fur = std(0x9a7454, .95), light = std(0xc8a888, .95), tusk = std(0xfff8ec, .5), eye = std(0x111111, .3), pink = std(0xff8ab0, .8);
+    const b = new T.Mesh(new T.SphereGeometry(.12, 14, 10), fur); b.scale.set(1, .85, 1.3); b.position.y = .1; g.add(b);
+    const h = new T.Mesh(new T.SphereGeometry(.085, 14, 10), fur); h.position.set(0, .19, .1); g.add(h);
+    const sn = new T.Mesh(new T.SphereGeometry(.05, 10, 8), light); sn.scale.set(1.3, .8, .9); sn.position.set(0, .165, .17); g.add(sn);
+    for (const s2 of [-1, 1]) { const e = new T.Mesh(new T.SphereGeometry(.013, 6, 4), eye); e.position.set(s2 * .035, .215, .17); g.add(e); const t2 = new T.Mesh(new T.ConeGeometry(.009, .07, 6), tusk); t2.rotation.x = Math.PI; t2.position.set(s2 * .02, .12, .2); g.add(t2); const ch = new T.Mesh(new T.SphereGeometry(.014, 6, 4), pink); ch.position.set(s2 * .06, .18, .15); g.add(ch); const fl = new T.Mesh(new T.SphereGeometry(.05, 8, 6), fur); fl.scale.set(1.4, .3, .7); fl.position.set(s2 * .12, .04, .05); g.add(fl); }
+    const bow = new T.Mesh(new T.TorusGeometry(.025, .01, 6, 10), pink); bow.position.set(0, .27, .08); g.add(bow);
+    return g;
+  };
+
   // ---------- Fahrzeug (Welt/AI/Ego) ----------
-  ER.makeVehicle = function (v, c1, c2) {
+  ER.makeVehicle = function (v, c1, c2, walrus) {
     const g = new T.Group(), m1 = std(c1, .45, .1), m2 = std(c2, .6), metal = std(0xc8d0da, .3, .8), wood = new T.MeshStandardMaterial({ map: WOOD, roughness: .8 }), dark = std(0x1b1e25, .6);
     g.userData = { fam: v.fam, base: v.base };
     if (v.fam === 'ski') {
@@ -96,6 +107,7 @@
       }
       g.userData.front = V3(0, H, -L * .6); g.userData.H = H; g.userData.L = L; g.userData.W = W;
     }
+    if (walrus) { const w = ER.miniWalrus(); w.scale.setScalar(v.fam === 'schlitten' ? 1.6 : 1.2); if (v.fam === 'ski') w.position.set(0, .03, -.75); else if (v.fam === 'board') w.position.set(0, .04, -.55); else w.position.set(0, (g.userData.H || .3) + .02, -(g.userData.L || 1) * .38); if (v.fam === 'board') g.userData.board.add(w); else g.add(w); g.userData.walrus = w; }
     return g;
   };
 
@@ -156,7 +168,7 @@
     while (VM.children.length) VM.remove(VM.children[0]);
     const c1 = v.adv ? v.c1 : cust.c1, c2 = v.adv ? v.c2 : cust.c2;
     const jacket = std(c1, .7), sleeveDark = std(c2, .8), pants = std(new T.Color(c2).lerp(new T.Color(0x6a7488), .45), .85), glove = new T.MeshStandardMaterial({ color: cust.helm, roughness: .9, map: KNIT }), bootM = std(0x5a3a22, .7), sole = std(0x1a1410, .9), poleM = std(0xd0d6de, .25, .9);
-    const veh = ER.makeVehicle(v, c1, c2); VM.add(veh);
+    const veh = ER.makeVehicle(v, c1, c2, cust.walrus === 'on'); VM.add(veh);
     const camH = v.camH;
     const st = { v, veh, t: 0, off: v.fam === 'ski' ? V3(0, .72, -.72) : v.fam === 'board' ? V3(0, .9, -1.05) : v.base === 'holz' ? V3(0, .3, -.3) : v.base === 'plastik' ? V3(0, .25, -.3) : v.base === 'bob' ? V3(0, .2, -.25) : V3(0, 0, 0) };
     // Grundpositionen je Fahrzeug
@@ -286,7 +298,7 @@
   // ---------- Ragdoll ----------
   // Bewegt sich im Pisten-System (s, d, y). Körper + Fahrzeug fliegen getrennt.
   ER.Ragdoll = function (scene, Ln, v, colors, P, opt) {
-    const rid = ER.makeRider(colors.c1, colors.c2, colors.helm), veh = ER.makeVehicle(v, colors.c1, colors.c2);
+    const rid = ER.makeRider(colors.c1, colors.c2, colors.helm), veh = ER.makeVehicle(v, colors.c1, colors.c2, colors.walrus === 'on');
     ER.poseRider(rid, ER.riderPose(v), 1);
     scene.add(rid); scene.add(veh);
     const fwd = P.v * Math.cos(P.yr), side = -P.v * Math.sin(P.yr);

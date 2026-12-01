@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Eisrausch – Extrem-Winterrennen</title>
+<meta name="description" content="Eisrausch – extremes Winterrennen aus der Ego-Sicht: Schlitten, Ski und Snowboards auf 120 Strecken.">
+<meta name="theme-color" content="#0b1220">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1220;--glass:rgba(12,20,36,.62);--line:rgba(160,200,255,.18);--ice:#9fd8ff;--hot:#ff3b5c;--txt:#eaf3ff;--mut:#8ea4c4;--gold:#ffc94a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:Inter,system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#fx,#crack{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 45%,rgba(0,8,20,.85) 100%);opacity:.25}
+#flash{position:fixed;inset:0;background:#fff;pointer-events:none;mix-blend-mode:screen}
+.hide{display:none!important}
+button{font-family:inherit;cursor:pointer}
+.disp{font-family:Rajdhani,Inter,sans-serif;letter-spacing:.04em}
+/* Menü */
+.scr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px 16px;overflow:auto}
+#menu{background:linear-gradient(180deg,rgba(11,18,32,.25),rgba(11,18,32,.82));justify-content:flex-end;padding-bottom:6vh}
+.logo{font-family:Rajdhani,sans-serif;font-weight:700;font-size:clamp(38px,12vw,132px);line-height:.85;letter-spacing:.02em;margin:0;background:linear-gradient(180deg,#fff 20%,#9fd8ff 60%,#4a8ad8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 6px 24px rgba(80,160,255,.35))}
+.sub{font-family:Rajdhani,sans-serif;font-size:clamp(15px,2.4vw,22px);letter-spacing:.42em;color:var(--ice);margin:6px 0 22px;text-transform:uppercase}
+.mgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(980px,100%)}
+.mb{min-width:0;overflow:hidden;overflow-wrap:anywhere;background:var(--glass);border:1px solid var(--line);color:var(--txt);border-radius:16px;padding:16px 12px;text-align:left;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:transform .15s,border-color .15s,background .15s}
+.mb:hover,.mb:focus-visible{transform:translateY(-3px);border-color:var(--ice);background:rgba(30,50,86,.7);outline:none}
+.mb b{display:block;font-family:Rajdhani,sans-serif;font-size:24px;letter-spacing:.04em}
+.mb span{font-size:13px;color:var(--mut)}
+.mb.pri{background:linear-gradient(135deg,rgba(255,59,92,.85),rgba(255,120,60,.8));border-color:transparent}
+.mb.pri span{color:#ffe6e0}
+#top{position:fixed;top:max(12px,env(safe-area-inset-top));right:14px;display:flex;gap:10px;align-items:center;z-index:5}
+.chip{background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-weight:600;font-size:15px;backdrop-filter:blur(8px)}
+.xpb{width:90px;height:5px;background:rgba(255,255,255,.12);border-radius:3px;overflow:hidden;margin-top:3px}.xpb i{display:block;height:100%;background:var(--ice)}
+.panel{width:min(1040px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--glass);border:1px solid var(--line);border-radius:20px;padding:18px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.ph{display:flex;align-items:center;gap:12px;margin-bottom:12px}.ph h2{margin:0;font-family:Rajdhani,sans-serif;font-size:32px;letter-spacing:.05em;flex:1}
+.back{background:none;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 14px;font-weight:600}
+.back:hover{border-color:var(--ice)}
+#cupNav{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin;flex:none}
+.cupB{flex:none;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:6px 10px;text-align:left;min-width:120px}
+.cupB b{font-size:18px;margin-right:4px}.cupB span{font-size:13px;font-weight:600}.cupB em{display:block;font-style:normal;font-size:12px;color:var(--mut)}
+.cupB.on{border-color:var(--ice);background:rgba(159,216,255,.14)}.cupB.lock{opacity:.5}
+#cupHead{font-family:Rajdhani,sans-serif;font-size:20px;color:var(--ice);margin:8px 0}
+#trackList{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;overflow:auto}
+.trk{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:12px;text-align:left}
+.trk:hover{border-color:var(--hot);background:rgba(255,59,92,.12)}.trk.lock{opacity:.45;cursor:not-allowed}
+.tn{font-family:Rajdhani,sans-serif;font-weight:700;font-size:21px}.tm{font-size:12px;color:var(--mut);margin:3px 0}.tb{font-size:13px;color:var(--gold)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tab{background:rgba(255,255,255,.05);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:8px 14px;font-weight:600}
+.tab.sm{padding:5px 10px;font-size:13px}.tab.on{background:var(--ice);color:#06203a;border-color:var(--ice)}
+#vehList{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;overflow:auto;min-height:0;flex:1}
+.veh{background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--txt);border-radius:14px;padding:12px;text-align:left}
+.veh.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}.veh.lock{opacity:.5}
+.vn{font-family:Rajdhani,sans-serif;font-weight:700;font-size:18px}.vt{font-size:12px;color:var(--mut);margin-bottom:6px}
+.st{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin:2px 0}.st span{width:70px}.st i{flex:1;height:5px;background:rgba(255,255,255,.08);border-radius:3px;overflow:hidden}.st b{display:block;height:100%;background:linear-gradient(90deg,#4a8ad8,var(--ice))}
+.vp{margin-top:8px;font-weight:700;font-size:14px;color:var(--gold)}.veh.own .vp{color:var(--ice)}
+#custom{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.cRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.cRow span{width:140px}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.25)}.sw.on{border-color:#fff;box-shadow:0 0 0 2px var(--ice)}
+#garInfo{font-size:12px;color:var(--mut);margin-top:8px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.pgrid div{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:14px}.pgrid b{display:block;font-family:Rajdhani,sans-serif;font-size:34px}.pgrid span{font-size:13px;color:var(--mut)}
+.set{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.set span{flex:1}.set input{width:50%}.set select{background:#14203a;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px}
+.help{font-size:13px;color:var(--mut);line-height:1.5;margin-top:12px}
+/* HUD – bewusst minimal */
+#hud{position:fixed;inset:0;pointer-events:none;justify-content:flex-start;padding:0}
+#hudTop{position:absolute;left:0;right:0;top:max(10px,env(safe-area-inset-top));display:flex;justify-content:space-between;padding:0 16px;align-items:flex-start}
+#pos{font-family:Rajdhani,sans-serif;font-weight:700;font-size:54px;line-height:.9;text-shadow:0 2px 12px rgba(0,0,0,.5)}#pos small{font-size:24px;color:var(--mut)}
+#time{font-family:Rajdhani,sans-serif;font-weight:600;font-size:28px;text-align:right;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+#wx{font-size:12px;color:var(--mut);text-align:right}
+#prog{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,44vw);height:4px;background:rgba(255,255,255,.18);border-radius:2px}
+#progI{height:100%;background:#fff;border-radius:2px}#progDots i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
+#spdW{position:absolute;right:26px;bottom:max(18px,env(safe-area-inset-bottom));text-align:right}@media (pointer:coarse){#spdW{right:auto;left:50%;top:30px;bottom:auto;transform:translateX(-50%);text-align:center}#spdW #spd{font-size:38px}}
+#spd{font-family:Rajdhani,sans-serif;font-weight:700;font-size:64px;line-height:.85;text-shadow:0 2px 16px rgba(0,0,0,.55)}
+#spdU{font-size:12px;letter-spacing:.3em;color:var(--mut)}
+#spdBarW{width:160px;height:3px;background:rgba(255,255,255,.15);margin:6px 0 0 auto;border-radius:2px;overflow:hidden}#spdBar{height:100%;background:linear-gradient(90deg,var(--ice),var(--hot))}
+#trackTag{position:absolute;left:16px;bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;color:var(--mut)}#trackName{font-family:Rajdhani,sans-serif;font-size:20px;color:var(--txt);font-weight:700}
+#big{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:Rajdhani,sans-serif;font-weight:700;font-size:clamp(80px,18vw,180px);opacity:0;pointer-events:none;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+#big.pop{animation:pop 1s ease-out}@keyframes pop{0%{opacity:1;transform:translate(-50%,-50%) scale(1.6)}60%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%) translateY(-10px);background:var(--glass);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-weight:600;font-size:14px;opacity:0;transition:.25s;pointer-events:none;backdrop-filter:blur(8px);white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%)}
+/* Crash */
+#crashScr{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(80,0,10,.55),rgba(0,0,0,.85));text-align:center;padding:16px}
+#crashScr h1{font-family:Rajdhani,sans-serif;font-size:clamp(70px,16vw,150px);margin:0;line-height:.85;color:var(--hot);letter-spacing:.06em;text-shadow:0 0 40px rgba(255,40,70,.6);animation:shk .4s}
+@keyframes shk{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-5px,3px)}80%{transform:translate(3px,-2px)}}
+#crashWhy{font-family:Rajdhani,sans-serif;font-size:28px;margin-top:6px}#crashStat{color:var(--mut);margin:4px 0 18px}#crashCount{font-size:14px;color:var(--mut);margin-top:12px}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{background:rgba(255,255,255,.08);border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:12px 22px;font-weight:700;font-size:16px;pointer-events:auto}
+.btn.pri{background:var(--hot);border-color:transparent}.btn:hover{border-color:var(--ice)}
+#finishScr,#pauseScr{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(5,10,20,.55);padding:16px}
+.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:24px;text-align:center;width:min(480px,100%);backdrop-filter:blur(14px)}
+#finPlace{font-family:Rajdhani,sans-serif;font-weight:700;font-size:64px;line-height:1}#finPlace.p1{color:var(--gold)}#finPlace.p2{color:#d8e0ea}#finPlace.p3{color:#e0a070}
+#finTime{font-family:Rajdhani,sans-serif;font-size:26px;margin:4px 0}#finMedal{font-size:16px;margin:6px 0}#finRew{color:var(--ice);font-size:14px;margin-bottom:16px}
+/* Touch */
+#touch{position:fixed;inset:0;pointer-events:none}
+.tz{position:absolute;bottom:0;top:30%;width:34%;pointer-events:auto}
+#tL{left:0}#tR{right:0}
+.tz.on{background:linear-gradient(90deg,rgba(159,216,255,.08),transparent)}#tR.on{background:linear-gradient(270deg,rgba(159,216,255,.08),transparent)}
+.tz em{position:absolute;bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px));font-style:normal;font-size:40px;opacity:.35}#tL em{left:22px}#tR em{right:22px}
+#tBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px));display:flex;gap:10px;pointer-events:auto}
+#tBtns button{width:64px;height:64px;border-radius:50%;background:rgba(10,20,36,.5);border:1px solid var(--line);color:var(--txt);font-weight:700;font-size:12px}
+#tBtns button.on{background:rgba(159,216,255,.35)}
+#tPause{position:absolute;right:12px;top:max(70px,calc(env(safe-area-inset-top) + 60px));pointer-events:auto;background:rgba(10,20,36,.5);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:40px;height:40px}
+@media (max-width:760px){.mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mb{padding:12px 10px}.mb b{font-size:20px}.mb.pri{grid-column:1/-1}#pos{font-size:40px}#spd{font-size:48px}#time{font-size:22px}.panel{padding:12px;border-radius:16px}.ph h2{font-size:24px}#trackTag{display:none}#prog{top:auto;bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));width:60vw}.cRow span{width:100%}}
+@media (max-height:520px){#menu{padding-bottom:12px}.logo{font-size:52px}.sub{margin:2px 0 8px;font-size:13px}.mgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.mb.pri{grid-column:auto}.mb{padding:8px}.mb b{font-size:16px}.mb span{display:none}.tz em,#tBtns{bottom:12px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<canvas id="fx"></canvas>
+<div id="vig"></div>
+<canvas id="crack" class="hide"></canvas>
+<div id="flash" class="hide"></div>
+
+<div id="top"><div class="chip">🪙 <span id="topCoins">0</span></div><div class="chip"><span id="topLvl">Level 1</span><div class="xpb"><i id="topXp"></i></div></div></div>
+
+<section id="menu" class="scr">
+  <h1 class="logo">EISRAUSCH</h1>
+  <div class="sub">Extrem-Winterrennen</div>
+  <div class="mgrid">
+    <button class="mb pri" id="bRace"><b>RENNEN</b><span>24 Cups · 120 Strecken</span></button>
+    <button class="mb" id="bQuick"><b>SCHNELLSTART</b><span>Zufällige offene Strecke</span></button>
+    <button class="mb" id="bGarage"><b>GARAGE</b><span>Schlitten · Ski · Boards</span></button>
+    <button class="mb" id="bProfile"><b>PROFIL</b><span>Level, Medaillen, Crashs</span></button>
+    <button class="mb" id="bSettings"><b>OPTIONEN</b><span>Steuerung, Ton, Grafik</span></button>
+  </div>
+</section>
+
+<section id="cups" class="scr hide"><div class="panel">
+  <div class="ph"><h2>RENNEN</h2><button class="back" data-back>← Zurück</button></div>
+  <div id="cupNav"></div><div id="cupHead"></div><div id="trackList"></div>
+</div></section>
+
+<section id="garage" class="scr hide"><div class="panel">
+  <div class="ph"><h2>GARAGE</h2><button class="back" data-back>← Zurück</button></div>
+  <div class="tabs" id="famTabs"></div><div class="tabs" id="baseTabs"></div>
+  <div id="vehList"></div>
+  <div id="custom"></div><div id="garInfo"></div>
+</div></section>
+
+<section id="profile" class="scr hide"><div class="panel">
+  <div class="ph"><h2>PROFIL</h2><button class="back" data-back>← Zurück</button></div>
+  <div id="profBody"></div>
+</div></section>
+
+<section id="settings" class="scr hide"><div class="panel">
+  <div class="ph"><h2>OPTIONEN</h2><button class="back" data-back>← Zurück</button></div>
+  <div id="setBody"></div>
+  <div class="help"><b>Steuerung:</b> A/D oder ←/→ lenken · W/↑ Anschieben am Start, danach Hocke (schneller, aber weniger wendig) · S/↓ bremsen · Leertaste springen (Ski &amp; Board) · R Neustart · Esc Pause. Gamepad geht auch.<br><b>Handy:</b> linke/rechte Bildschirmseite halten = lenken, Knöpfe für Hocke, Bremse, Sprung.<br><b>Crash:</b> Zu harte Landung, quer landen, Baum, Felsen, Hauswand oder Abgrund – dann geht's von vorne los.</div>
+</div></section>
+
+<section id="hud" class="scr hide">
+  <div id="hudTop"><div id="pos">1<small>/6</small></div><div><div id="time">0:00.00</div><div id="wx"></div></div></div>
+  <div id="prog"><div id="progI"></div><div id="progDots"></div></div>
+  <div id="spdW"><div id="spd">0</div><div id="spdU">KM/H</div><div id="spdBarW"><div id="spdBar"></div></div></div>
+  <div id="trackTag"><div id="trackName"></div><div id="trackInfo"></div></div>
+</section>
+<div id="big"></div>
+<div id="toast"></div>
+
+<div id="touch" class="hide">
+  <div class="tz" id="tL"><em>◀</em></div><div class="tz" id="tR"><em>▶</em></div>
+  <div id="tBtns"><button id="tBrake">BREMSE</button><button id="tTuck">HOCKE</button><button id="tJump">SPRUNG</button></div>
+  <button id="tPause">II</button>
+</div>
+
+<div id="crashScr" class="hide">
+  <h1>CRASH</h1><div id="crashWhy"></div><div id="crashStat"></div>
+  <div class="row"><button class="btn pri" id="crashNow">Sofort neu starten</button><button class="btn" id="crashMenu">Menü</button></div>
+  <div id="crashCount"></div>
+</div>
+<div id="finishScr" class="hide"><div class="card">
+  <div id="finPlace"></div><div id="finTime"></div><div id="finMedal"></div><div id="finRew"></div>
+  <div class="row"><button class="btn pri" id="finNext">Nächste Strecke</button><button class="btn" id="finAgain">Nochmal</button><button class="btn" id="finMenu">Menü</button></div>
+</div></div>
+<div id="pauseScr" class="hide"><div class="card"><div class="disp" style="font-size:40px;font-weight:700">PAUSE</div>
+  <div class="row" style="margin-top:14px"><button class="btn pri" id="pRes">Weiter</button><button class="btn" id="pRestart">Neustart</button><button class="btn" id="pMenu">Menü</button></div></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js?v=2"></script>
+<script src="js/track.js?v=2"></script>
+<script src="js/rider.js?v=1"></script>
+<script>history.replaceState(null,"","?debug");try{localStorage.setItem("lang.eis","de");localStorage.setItem("lang.last","de")}catch(e){}</script><script src="js/main.js?v=3"></script>
+<script src="advent-core.js?v=1"></script>
+<script src="advent.js?v=1"></script>
+<script src="lang-core.js?v=1"></script>
+<script src="lang.js?v=1"></script>
+<script src="bday.js?v=1"></script>
+<script>window.__e=[];addEventListener('error',e=>{__e.push(e.message+' '+(e.filename||'').split('/').pop()+':'+e.lineno);document.title='ERR '+__e.join(';')});
+setTimeout(()=>{try{document.querySelectorAll('.lk-root').forEach(e=>e.remove());const D=ERD;D.SAVE.sel='holz_frostline_I';if(!D.SAVE.owned.includes('holz_frostline_I'))D.SAVE.owned.push('holz_frostline_I');D.startRace(ER.TRACKS[9]);const S=D.S,P=D.PL;S.state='race';S.t=0;const dt=1/60;let now=performance.now();
+for(let k=0;k<60*3;k++){const A=ER.at(S.line,P.s);const v=P.veh;let dT=0;for(const o of S.line.obst){if(o.s<P.s)continue;if(o.s>P.s+40)break;if(Math.abs(o.d-dT)<o.r+1.2)dT=o.d+(o.d>0?-1:1)*(o.r+1.8);}const yt=Math.max(-.3,Math.min(.3,.06*(P.d-dT)));const w=A.k*P.v+3*(yt-P.yr);let st=Math.max(-1,Math.min(1,-w/(v.turn*(1.25-Math.min(.65,P.v/60)))));D.physics(dt,{steer:st,tuck:1,brake:0,jump:0});S.t+=dt;if(S.state!=='race')break;}
+for(let k=0;k<30;k++){now+=16.7;D.loop(now);}
+document.title='OK '+S.state+' '+__e.join(';');}catch(e){document.title='EX '+e.message+' '+String(e.stack).split('\n')[1];}},500);</script>
+</body>
+</html>
