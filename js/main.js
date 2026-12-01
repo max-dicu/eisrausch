@@ -48,7 +48,7 @@
   const VM = new T.Group(); camera.add(VM);
   function buildVM(v) {
     while (VM.children.length) VM.remove(VM.children[0]);
-    const c = SAVE.custom, m1 = new T.MeshLambertMaterial({ color: c.c1 }), m2 = new T.MeshLambertMaterial({ color: c.c2 }), glove = new T.MeshLambertMaterial({ color: c.helm }), metal = new T.MeshLambertMaterial({ color: 0xb8c0cc });
+    const c = SAVE.custom, m1 = new T.MeshLambertMaterial({ color: v.adv ? v.c1 : c.c1 }), m2 = new T.MeshLambertMaterial({ color: v.adv ? v.c2 : c.c2 }), glove = new T.MeshLambertMaterial({ color: c.helm }), metal = new T.MeshLambertMaterial({ color: 0xb8c0cc });
     const box = (w, h, d, m, x, y, z, rx, ry, rz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx || 0, ry || 0, rz || 0); VM.add(b); return b; };
     VM.userData = {};
     if (v.fam === 'ski') {
@@ -160,7 +160,7 @@
       // Gegner: Mischung aus Fahrzeugfamilien, Stärke wächst mit der Schwierigkeit
       const r = ER.rng(t.seed + 99), fam = v.fam;
       for (let n = 0; n < 5; n++) {
-        const pool = ER.VEH.filter((x) => (r() < .6 ? x.fam === fam : true) && x.tierI <= Math.min(3, Math.floor(t.diff / 1.5)));
+        const pool = ER.VEH.filter((x) => !x.adv && (r() < .6 ? x.fam === fam : true) && x.tierI <= Math.min(3, Math.floor(t.diff / 1.5)));
         const av = pool[Math.floor(r() * pool.length)];
         const skill = .8 + t.diff * .035 + r() * .07 - n * .012;
         const a = { veh: av, name: AINAMES[(t.i + n * 3) % AINAMES.length], s: S.line.start + 16 + (n < 2 ? 3 + n * 3 : -3 - (n - 2) * 3), d: (n % 2 ? 1 : -1) * (1.6 + (n % 3) * .9), v: 0, skill, crashed: 0, ph: r() * 6, col: ['#ffb020', '#2fd07a', '#9b5cff', '#00d4d4', '#ff4fb0'][n] };
@@ -495,7 +495,7 @@
     const bases = [...new Set(ER.VEH.filter((v) => v.fam === famSel).map((v) => v.base))];
     $('baseTabs').innerHTML = bases.map((b) => `<button class="tab sm${b === baseSel ? ' on' : ''}" data-b="${b}">${ER.VEH.find((v) => v.base === b).n.split(' ').slice(1, -1).join(' ')}</button>`).join('');
     $('baseTabs').querySelectorAll('button').forEach((b) => b.onclick = () => { baseSel = b.dataset.b; SFX.click(); renderGarage(); });
-    const list = ER.VEH.filter((v) => v.base === baseSel), lv = level();
+    const list = ER.VEH.filter((v) => v.base === baseSel && (!v.adv || SAVE.owned.includes(v.id))), lv = level();
     $('vehList').innerHTML = list.map((v) => { const own = SAVE.owned.includes(v.id), sel = SAVE.sel === v.id, lock = lv < v.lvl;
       return `<button class="veh${sel ? ' sel' : ''}${own ? ' own' : ''}${lock ? ' lock' : ''}" data-id="${v.id}"><div class="vn">${v.n}</div><div class="vt">${v.trait}</div>${statBar('Tempo', v.vmax, 55)}${statBar('Halt', v.grip, 1.5)}${statBar('Wendigkeit', v.turn, 1.8)}${statBar('Robust', v.hit + v.stab, 20)}${statBar('Luft', v.air, 1.3)}<div class="vp">${sel ? '✔ Ausgewählt' : own ? 'Auswählen' : lock ? '🔒 Level ' + v.lvl : v.price.toLocaleString('de-DE') + ' 🪙'}</div></button>`; }).join('');
     $('vehList').querySelectorAll('.veh').forEach((b) => b.onclick = () => { const v = ER.vehById(b.dataset.id);
@@ -530,6 +530,7 @@
   $('tPause').onclick = () => (S.state === 'pause' ? resume() : pause());
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
+  window.EISR = { getCoins: () => SAVE.coins, addCoins: (n) => { SAVE.coins += n; persist(); updateTop(); }, owns: (id) => SAVE.owned.includes(id), grant: (id) => { if (!SAVE.owned.includes(id)) SAVE.owned.push(id); persist(); }, equip: (id) => { if (SAVE.owned.includes(id)) { SAVE.sel = id; persist(); } }, equipped: () => SAVE.sel, pause: () => { if (S.state === 'race' || S.state === 'count') pause(); }, resume: () => {}, menu: $('menu') };
   resize(); toMenu();
   requestAnimationFrame(loop);
   if (/debug/.test(location.search)) window.ERD = { S, PL, AI, startRace, loadTrack, crash, finish, physics, input, place, SAVE, loop, updateCamera, hud };

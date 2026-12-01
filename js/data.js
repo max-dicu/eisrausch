@@ -54,6 +54,20 @@
     v.lvl = t.n === 'I' ? 1 : t.n === 'II' ? 4 : t.n === 'III' ? 10 : 18;
     ER.VEH.push(v);
   }
+  // Advents-Fahrzeuge: nur aus dem Adventskalender oder mit Geheimcode
+  const ADV = [
+    ['rentier', 'holz', 'Rentier-Schlitten', { vmax: 1.12, grip: 1.1 }, '#8a4a22', '#e8343a'],
+    ['zuckerstange', 'carving', 'Zuckerstangen-Ski', { vmax: 1.1, turn: 1.1 }, '#ffffff', '#e8343a'],
+    ['lebkuchen', 'freestyle', 'Lebkuchen-Board', { air: 1.3, ollie: 1.2 }, '#b8753e', '#ffffff'],
+    ['nordlicht', 'bob', 'Nordlicht-Bob', { vmax: 1.12, drag: .9 }, '#5ad0a0', '#9a6aff'],
+    ['christkind', 'rodel', 'Christkind-Rodel', { vmax: 1.14, stab: 1.3 }, '#ffd23a', '#ffffff'],
+    ['schneemann', 'powder', 'Schneemann-Board', { hit: 1.4, stab: 1.4 }, '#ffffff', '#ff9a1a'],
+    ['sternschnuppe', 'abfahrt', 'Sternschnuppen-Ski', { vmax: 1.18, drag: .85 }, '#1a2a6a', '#ffd23a'],
+    ['eiszapfen', 'skeleton', 'Eiszapfen-Skeleton', { vmax: 1.15, grip: 1.1 }, '#9ae0ff', '#ffffff'],
+    ['krampus', 'alpin', 'Krampus-Board', { turn: 1.25, vmax: 1.1 }, '#1a1a1a', '#e8343a'],
+    ['goldschlitten', 'bob', 'Goldener Weihnachtsschlitten', { vmax: 1.22, grip: 1.15, hit: 1.3 }, '#ffd23a', '#e8343a']
+  ];
+  ER.ADV = ADV.map(([id, base, n, m, c1, c2]) => { const b = ER.VEH.find((v) => v.base === base && v.tier === 'III'); const v = Object.assign({}, b); for (const k in m) v[k] = +(v[k] * m[k]).toFixed(4); Object.assign(v, { id: 'adv_' + id, n: '🎄 ' + n, brand: 'Advent', trait: 'Adventskalender-Exklusiv', tier: '★', tierI: 3, price: -1, lvl: 1, adv: true, c1, c2 }); ER.VEH.push(v); return v; });
   ER.vehById = (id) => ER.VEH.find((v) => v.id === id) || ER.VEH[0];
 
   // ================= STRECKEN =================
