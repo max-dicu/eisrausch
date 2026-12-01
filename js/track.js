@@ -84,6 +84,19 @@
   };
   ER.surfY = (Ln, s, d) => { const a = ER.at(Ln, s); return a.y + d * a.bs; };
 
+  // zerklüfteter Berg mit Schneekappe (facettiert)
+  const MG = {};
+  ER.mountainGeo = function (spec) {
+    const key = spec || 'n'; if (MG[key]) return MG[key];
+    const R = ER.rng(77), SEG = 11, RINGS = 5, pos = [], col = [];
+    const rock = spec === 'vulkan' ? [.25, .14, .12] : spec === 'mond' ? [.45, .45, .47] : [.42, .5, .62], snowC = spec === 'vulkan' ? [.3, .2, .18] : spec === 'mond' ? [.7, .7, .72] : [.96, .98, 1];
+    const pt = []; for (let r = 0; r <= RINGS; r++) { const row = []; const h = r / RINGS; for (let i = 0; i < SEG; i++) { const a = i / SEG * 6.283 + (r % 2) * .2, rad = r === RINGS ? 0 : (1 - h) * (.75 + R() * .5); row.push([Math.cos(a) * rad, h - .5 + (r && r < RINGS ? (R() - .5) * .08 : 0), Math.sin(a) * rad]); } pt.push(row); }
+    const tri = (a, b, c) => { const yc = (a[1] + b[1] + c[1]) / 3 + .5; const sn = yc > .55 + (R() - .5) * .15; const cl = sn ? snowC : rock.map((v) => v * (.85 + R() * .3)); for (const p of [a, b, c]) { pos.push(p[0], p[1], p[2]); col.push(cl[0], cl[1], cl[2]); } };
+    for (let r = 0; r < RINGS; r++) for (let i = 0; i < SEG; i++) { const j = (i + 1) % SEG, a = pt[r][i], b = pt[r][j], c = pt[r + 1][i], d = pt[r + 1][j]; tri(a, c, b); if (r < RINGS - 1) tri(b, c, d); }
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+    return (MG[key] = g);
+  };
+
   // ---------- Mesh bauen ----------
   const SURF_COL = [[1, 1, 1], [.72, .88, 1.08], [1.02, 1.02, 1.04], [.78, .74, .7], [.8, .95, 1.15]];
   ER.buildTrack = function (Ln, scene) {
@@ -127,7 +140,7 @@
     const inst = (geo2, mat2, list) => { if (!list.length) return null; const m = new T.InstancedMesh(geo2, mat2, list.length), M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(); list.forEach((p, n) => { E.set(p.rx || 0, p.ry || 0, p.rz || 0); Q.setFromEuler(E); M.compose(new T.Vector3(p.x, p.y, p.z), Q, new T.Vector3(p.sx, p.sy, p.sz)); m.setMatrixAt(n, M); if (p.c && m.setColorAt) m.setColorAt(n, new T.Color(p.c)); }); grp.add(m); return m; };
     const trees = [], caps = [], trunks = [], rocks = [], houses = [], poles = [], flags = [], crystals = [], lamps = [];
     const side = (i, sgn, d0, d1) => { const h = Ln.h[i], rx = -Math.cos(h), rz = Math.sin(h), d = sgn * (Ln.hw[i] + d0 + rnd() * (d1 - d0)); return { x: Ln.x[i] + rx * d, z: Ln.z[i] + rz * d, y: Ln.y[i] + (sgn < 0 ? prof(Ln.wl[i])[1][1] : prof(Ln.wr[i])[1][1]) * Math.min(1, (Math.abs(d) - Ln.hw[i]) / 3) + d * Ln.bs[i] * .3, h }; };
-    const tree = (p, s) => { trees.push({ x: p.x, y: p.y + 1.2 * s, z: p.z, sx: 2.2 * s, sy: 4 * s, sz: 2.2 * s }); caps.push({ x: p.x, y: p.y + 3.4 * s, z: p.z, sx: 1.5 * s, sy: 1.6 * s, sz: 1.5 * s }); trunks.push({ x: p.x, y: p.y - .2, z: p.z, sx: .35 * s, sy: 1.6 * s, sz: .35 * s }); };
+    const tree = (p, s) => { const ry = rnd() * 6.28, sq = .9 + rnd() * .2; for (let k = 0; k < 3; k++) { const r = (1.25 - k * .32) * s, hh = (1.7 - k * .25) * s, y = p.y + (.9 + k * 1.05) * s; trees.push({ x: p.x, y: y + hh / 2, z: p.z, sx: r * sq, sy: hh, sz: r, ry }); caps.push({ x: p.x, y: y + hh * .62, z: p.z, sx: r * .78 * sq, sy: hh * .55, sz: r * .78, ry }); } trunks.push({ x: p.x, y: p.y + .3 * s, z: p.z, sx: .2 * s, sy: 1.4 * s, sz: .2 * s }); };
     for (let i = 4; i < Ln.N - 2; i += 2) {
       for (const sgn of [-1, 1]) {
         const wt = sgn < 0 ? Ln.wl[i] : Ln.wr[i];
@@ -142,9 +155,6 @@
       if (i % 14 === 7 && Ln.wr[i] !== 1) { const p = side(i, 1, .15, .2); flags.push({ x: p.x, y: p.y + .9, z: p.z, sx: .5, sy: .45, sz: .03, ry: Ln.h[i] + Math.PI / 2, c: (i / 14) % 2 ? 0x2a6aff : 0xff2a2a }); }
     }
     const lam = (o) => new T.MeshLambertMaterial(o);
-    inst(new T.ConeGeometry(1, 1, 7), lam({ color: spec === 'vulkan' ? 0x2a2420 : 0x1e4a32 }), trees);
-    inst(new T.ConeGeometry(1, 1, 7), lam({ color: 0xf4f8ff }), caps);
-    inst(new T.CylinderGeometry(1, 1, 1, 5), lam({ color: 0x4a3624 }), trunks);
     inst(new T.DodecahedronGeometry(.6, 0), lam({ color: spec === 'vulkan' ? 0x2a1a18 : 0x7a7e88 }), rocks);
     if (houses.length) { const hm = new T.MeshLambertMaterial({ map: TEX.win, emissive: 0x332a18, emissiveMap: TEX.win }); TEX.win.repeat.set(2, 2); inst(new T.BoxGeometry(1, 1, 1), hm, houses); inst(new T.ConeGeometry(.75, .35, 4), lam({ color: 0xeef3ff }), houses.map((p) => ({ x: p.x, y: p.y + p.sy / 2 + p.sx * .15, z: p.z, sx: p.sx * 1.05, sy: p.sx * .9, sz: 11, ry: p.ry + Math.PI / 4 }))); }
     inst(new T.CylinderGeometry(1, 1, 1, 5), lam({ color: 0xff7a1a }), poles);
@@ -161,7 +171,9 @@
     inst(new T.BoxGeometry(1, 1, 1), lam({ color: 0xffffff }), ob.box);
     inst(new T.OctahedronGeometry(1, 0), new T.MeshLambertMaterial({ color: 0x9ae8ff, emissive: 0x1a5a8a }), ob.ice);
     // Baum-Hindernisse nachträglich ergänzen (tree() hat in die Listen geschrieben)
-    if (ob.tree.length) { inst(new T.ConeGeometry(1, 1, 7), lam({ color: 0x1e4a32 }), trees.slice(-ob.tree.length)); inst(new T.ConeGeometry(1, 1, 7), lam({ color: 0xf4f8ff }), caps.slice(-ob.tree.length)); inst(new T.CylinderGeometry(1, 1, 1, 5), lam({ color: 0x4a3624 }), trunks.slice(-ob.tree.length)); }
+    inst(new T.ConeGeometry(1, 1, 9), lam({ color: spec === 'vulkan' ? 0x2a2420 : 0x24563a }), trees);
+    inst(new T.ConeGeometry(1, 1, 9), lam({ color: 0xf6f9ff }), caps);
+    inst(new T.CylinderGeometry(1, 1, 1, 6), lam({ color: 0x4a3624 }), trunks);
     // Sprungschanzen: orange Kante
     for (const j of Ln.jumps) { const a = ER.at(Ln, j.s), p = ER.world(Ln, j.s, 0, .05); const m = new T.Mesh(new T.BoxGeometry(a.hw * 2, .08, .5), new T.MeshBasicMaterial({ color: 0xff8a1a })); m.position.copy(p); m.rotation.y = a.h; grp.add(m); }
     // Start- und Zielbogen
@@ -184,7 +196,7 @@
     if (spec !== 'hoehle' && t.group !== 'stadt') {
       const mm = [], R = ER.rng(t.seed + 11), cx = (Ln.x[0] + Ln.x[Ln.N - 1]) / 2, cz = (Ln.z[0] + Ln.z[Ln.N - 1]) / 2, cy = (Ln.y[0] + Ln.y[Ln.N - 1]) / 2;
       for (let n = 0; n < 26; n++) { const a = R() * 6.28, d = 700 + R() * 700, hgt = 200 + R() * 500; mm.push({ x: cx + Math.sin(a) * d, y: cy + hgt / 2 - 120, z: cz + Math.cos(a) * d, sx: 250 + R() * 300, sy: hgt, sz: 250 + R() * 300 }); }
-      inst(new T.ConeGeometry(1, 1, 6), new T.MeshBasicMaterial({ color: spec === 'vulkan' ? 0x3a1a14 : spec === 'mond' ? 0x55565c : 0xc8d8ec, fog: true }), mm);
+      inst(ER.mountainGeo(spec), new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide }), mm.map((m) => Object.assign(m, { ry: R() * 6.28 })));
     }
     scene.add(grp);
     return grp;

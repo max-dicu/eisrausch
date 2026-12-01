@@ -29,7 +29,7 @@
   const sun = new T.DirectionalLight(0xfff6e8, .62); sun.position.set(-.5, 1, .3); scene.add(sun);
   const headlamp = new T.SpotLight(0xfff4e0, 0, 70, .5, .5, 1.2); camera.add(headlamp); headlamp.position.set(0, .1, 0); const hlT = new T.Object3D(); hlT.position.set(0, -.3, -1); camera.add(hlT); headlamp.target = hlT;
   scene.fog = new T.Fog(0xcfe2ff, 30, 600);
-  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); fx.width = Math.round(w / 2); fx.height = Math.round(h / 2); }
+  function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); vmCam.aspect = w / h; vmCam.updateProjectionMatrix(); fx.width = Math.round(w / 2); fx.height = Math.round(h / 2); }
   const fx = $('fx'), fxg = fx.getContext('2d');
   addEventListener('resize', resize); if (window.visualViewport) visualViewport.addEventListener('resize', resize);
 
@@ -45,36 +45,13 @@
   const lavaGlow = new T.PointLight(0xff5a20, 0, 300, 1); scene.add(lavaGlow);
 
   // ================= FAHRZEUG IN DER HAND (Ego-Sicht) =================
-  const VM = new T.Group(); camera.add(VM);
-  function buildVM(v) {
-    while (VM.children.length) VM.remove(VM.children[0]);
-    const c = SAVE.custom, m1 = new T.MeshLambertMaterial({ color: v.adv ? v.c1 : c.c1 }), m2 = new T.MeshLambertMaterial({ color: v.adv ? v.c2 : c.c2 }), glove = new T.MeshLambertMaterial({ color: c.helm }), metal = new T.MeshLambertMaterial({ color: 0xb8c0cc });
-    const box = (w, h, d, m, x, y, z, rx, ry, rz) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.set(rx || 0, ry || 0, rz || 0); VM.add(b); return b; };
-    VM.userData = {};
-    if (v.fam === 'ski') {
-      const sk = []; for (const sx of [-.17, .17]) { const g = new T.Group(); g.position.set(sx, -1.28, -.9); VM.add(g); const s = new T.Mesh(new T.BoxGeometry(.09, .025, 1.9), m1); g.add(s); const tip = new T.Mesh(new T.BoxGeometry(.09, .025, .25), m1); tip.position.set(0, .06, -1.02); tip.rotation.x = .5; g.add(tip); const st = new T.Mesh(new T.BoxGeometry(.03, .03, 1.2), m2); st.position.y = .02; g.add(st); sk.push(g); }
-      VM.userData.skis = sk;
-      for (const sx of [-1, 1]) { const p = box(.025, .025, 1.1, metal, sx * .42, -.55, -.55, -.9, 0, sx * .15); const gl = box(.11, .1, .13, glove, sx * .4, -.33, -.25); VM.userData['pole' + sx] = p; VM.userData['gl' + sx] = gl; }
-    } else if (v.fam === 'board') {
-      const g = new T.Group(); g.position.set(.05, -1.25, -.55); g.rotation.y = .5; VM.add(g);
-      const b = new T.Mesh(new T.BoxGeometry(.3, .03, 1.55), m1); g.add(b); const n1 = new T.Mesh(new T.BoxGeometry(.3, .03, .2), m1); n1.position.set(0, .05, -.82); n1.rotation.x = .45; g.add(n1); const n2 = n1.clone(); n2.position.z = .82; n2.rotation.x = -.45; g.add(n2);
-      const strip = new T.Mesh(new T.BoxGeometry(.08, .032, 1.4), m2); strip.position.y = .005; g.add(strip);
-      for (const z of [-.25, .25]) { const bd = new T.Mesh(new T.BoxGeometry(.24, .08, .12), m2); bd.position.set(0, .05, z); g.add(bd); }
-      VM.userData.board = g;
-      for (const sx of [-1, 1]) VM.userData['gl' + sx] = box(.11, .1, .13, glove, sx * .5, -.5, -.35);
-    } else {
-      const g = new T.Group(); g.position.set(0, -v.camH + .04, -1.05); VM.add(g);
-      const L = v.base === 'bob' ? 1.6 : v.base === 'plastik' ? .9 : 1.15, W = v.base === 'bob' ? .9 : v.base === 'skeleton' ? .5 : .62;
-      if (v.base === 'bob') { const sh = new T.Mesh(new T.BoxGeometry(W, .45, L), m1); sh.position.set(0, .2, -.3); g.add(sh); const nose = new T.Mesh(new T.SphereGeometry(.45, 12, 8, 0, 6.3, 0, 1.6), m1); nose.scale.set(1, .6, 1.4); nose.position.set(0, .2, -1.1); g.add(nose); const st = new T.Mesh(new T.BoxGeometry(W + .02, .06, L), m2); st.position.set(0, .4, -.3); g.add(st); }
-      else if (v.base === 'plastik') { const sh = new T.Mesh(new T.CylinderGeometry(.5, .45, .2, 16, 1, false), m1); sh.position.set(0, .05, -.2); g.add(sh); }
-      else {
-        for (const sx of [-1, 1]) { const r = new T.Mesh(new T.BoxGeometry(.05, .05, L + .3), v.base === 'holz' ? new T.MeshLambertMaterial({ color: 0x8a5a30 }) : metal); r.position.set(sx * W / 2, 0, -.3); g.add(r); const cr = new T.Mesh(new T.TorusGeometry(.14, .022, 6, 10, Math.PI / 2), r.material); cr.rotation.set(0, -Math.PI / 2, 0); cr.position.set(sx * W / 2, .14, -.3 - L / 2 - .15 + .14); g.add(cr); }
-        for (let i = 0; i < 4; i++) { const sl = new T.Mesh(new T.BoxGeometry(W + .06, .022, .1), v.base === 'holz' ? new T.MeshLambertMaterial({ color: 0xb07a40 }) : m1); sl.position.set(0, .14, -.3 - L / 2 + .2 + i * (L - .2) / 3); g.add(sl); }
-      }
-      VM.userData.sled = g;
-      for (const sx of [-1, 1]) VM.userData['gl' + sx] = box(.08, .07, .1, glove, sx * (W / 2 + .02), -v.camH + .2, -.62);
-    }
-  }
+  const vmScene = new T.Scene(), vmCam = new T.PerspectiveCamera(64, 1, .01, 20), VM = new T.Group(); vmScene.add(VM);
+  const vmHemi = new T.HemisphereLight(0xdfefff, 0x8a9ab8, .75), vmSun = new T.DirectionalLight(0xfff6e8, .7), vmLamp = new T.PointLight(0xfff4e0, 0, 6, 1.5); vmSun.position.set(-.4, 1, .6); vmScene.add(vmHemi); vmScene.add(vmSun); vmScene.add(vmLamp); vmLamp.position.set(0, .2, -.2);
+  function draw() { renderer.autoClear = true; renderer.render(scene, camera); if (VM.visible && VM.children.length) { renderer.autoClear = false; renderer.clearDepth(); renderer.render(vmScene, vmCam); renderer.autoClear = true; } }
+  let FPS = null;
+  function buildVM(v) { FPS = ER.buildFP(VM, v, SAVE.custom); }
+  const SKY = ER.Sky(scene), SPRAY = ER.Spray(scene, isTouch ? 700 : 1400), TRAIL = ER.Trail(scene, 160);
+  let RAG = null, trailS = 0, goggle = [];
 
   // ================= TON =================
   let AC = null, master, musicBus, sfxBus, windG, windF, scrapeG, nbuf;
@@ -131,24 +108,17 @@
   const PL = { s: 0, d: 0, v: 0, yr: 0, y: 0, vy: 0, air: false, airT: 0, steerS: 0, lean: 0, veh: null, maxV: 0, crash: null, lastJump: 0, pitch: 0, shake: 0 };
   const AI = [];
   const AINAMES = ['Lina Frost', 'Jarek Kufe', 'Mia Gletscher', 'Tomasz Wind', 'Elif Schnee', 'Noah Eis', 'Sven Lawine', 'Ida Polar', 'Kasimir Firn', 'Yara Sturm'];
-  function aiMesh(v, col) {
-    const g = new T.Group(), body = new T.MeshLambertMaterial({ color: col }), dark = new T.MeshLambertMaterial({ color: 0x1a1d24 }), sk = new T.MeshLambertMaterial({ color: 0xe8e0d8 });
-    const B = (w, h, d, m, x, y, z, rx) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); if (rx) b.rotation.x = rx; g.add(b); return b; };
-    if (v.fam === 'schlitten') { B(.6, .15, 1.3, dark, 0, .15, 0); B(.5, .3, .9, body, 0, .4, .1); B(.26, .26, .26, sk, 0, .62, -.35); B(.28, .1, .28, body, 0, .76, -.35); }
-    else { const board = v.fam === 'board'; if (board) B(.3, .04, 1.4, dark, 0, .03, 0); else { B(.08, .03, 1.8, dark, -.15, .03, 0); B(.08, .03, 1.8, dark, .15, .03, 0); }
-      B(.18, .7, .2, dark, -.13, .45, 0, .3); B(.18, .7, .2, dark, .13, .45, 0, .3); B(.5, .6, .32, body, 0, 1.05, .05, .35); B(.26, .28, .26, sk, 0, 1.5, -.12); B(.3, .14, .3, body, 0, 1.66, -.12); }
-    scene.add(g); return g;
-  }
-  function clearRace() { if (S.grp) { scene.remove(S.grp); S.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); S.grp = null; } AI.forEach((a) => scene.remove(a.g)); AI.length = 0; }
+  function aiMesh(v, col) { const g = ER.makeRacer(v, col); scene.add(g); return g; }
+  function clearRace() { if (S.grp) { scene.remove(S.grp); S.grp.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); S.grp = null; } AI.forEach((a) => scene.remove(a.g)); AI.length = 0; if (RAG) { RAG.dispose(); RAG = null; } SPRAY.clear(); TRAIL.reset(); goggle = []; }
   function loadTrack(t, forMenu) {
     clearRace();
     S.track = t; S.line = ER.buildLine(t); S.grp = ER.buildTrack(S.line, scene);
     // Licht und Wetter je nach Strecke
     const night = t.tod === 'Nacht', eve = t.tod === 'Abend', sky = new T.Color(t.sky);
     if (night) sky.multiplyScalar(.35); else if (eve) sky.lerp(new T.Color(0xff9a70), .35);
-    S.sky = sky; scene.background = sky.clone(); scene.fog.color.copy(sky);
+    S.sky = sky; scene.background = sky.clone(); scene.fog.color.copy(sky); S.night = night; S.eve = eve;
     hemi.intensity = night ? .35 : .62; hemi.color.set(eve ? 0xffd8b8 : 0xdfefff); sun.intensity = night ? .08 : eve ? .5 : .62; sun.color.set(eve ? 0xffb080 : 0xffffff);
-    headlamp.intensity = night || t.special === 'hoehle' ? 1.6 : 0;
+    headlamp.intensity = night || t.special === 'hoehle' ? 1.6 : 0; vmLamp.intensity = headlamp.intensity ? 1.2 : 0; vmHemi.intensity = night ? .4 : .75; vmSun.intensity = night ? .1 : eve ? .55 : .7; vmSun.color.set(eve ? 0xffb080 : 0xffffff);
     aurora.visible = t.special === 'nordlicht'; moonEarth.visible = t.special === 'mond';
     lavaGlow.intensity = t.special === 'vulkan' ? 2.2 : 0;
     S.wx = { base: t.weather, snow: 0, fog: 0, wind: 0, tSnow: 0, tFog: 0, tWind: 0, change: 10 };
@@ -182,6 +152,7 @@
     scene.fog.near = cave ? 10 : lerp(60, 6, X.fog); scene.fog.far = cave ? 140 : lerp(700, 70, X.fog);
     snow.material.opacity = .25 + X.snow * .75; snow.visible = X.snow > .05 || (S.track && S.track.special === 'hoehle');
     const gray = new T.Color(0xb8c0cc); scene.background.copy(S.sky).lerp(gray, X.fog * .5); scene.fog.color.copy(scene.background);
+    { const hor = scene.background.clone().lerp(new T.Color(S.eve ? 0xffc8a0 : 0xffffff), S.night ? .05 : .35 * (1 - X.fog)), top = S.sky.clone().multiplyScalar(S.night ? .5 : .78).lerp(gray, X.fog * .6); top.b = Math.min(1, top.b * 1.08); SKY.set(top, hor, (S.night ? 0 : 1) * (1 - X.fog * .9) * (1 - X.snow * .6)); SKY.mesh.position.copy(camera.position); }
   }
 
   // ---------- Spieler-Physik ----------
@@ -238,7 +209,7 @@
         const impact = Math.max(0, groundVy - PL.vy) / Math.sqrt(1 + slA * slA) * brace;
         PL.air = false; PL.y = sy;
         if (impact > v.stab * 2.2 || (Math.abs(PL.yr) > .85 && PL.airT > .4)) return crash(Math.abs(PL.yr) > .85 ? 'Quer gelandet' : 'Harte Landung', impact);
-        PL.v *= 1 - Math.min(.25, impact * .025); PL.vy = groundVy; PL.shake = Math.min(1.2, PL.shake + impact * .12); SFX.land(Math.min(1, impact / 8));
+        PL.v *= 1 - Math.min(.25, impact * .025); PL.vy = groundVy; PL.justLanded = Math.max(1, impact); PL.shake = Math.min(1.2, PL.shake + impact * .12); SFX.land(Math.min(1, impact / 8));
         if (PL.airT > 1.1) toast('Sprung: ' + PL.airT.toFixed(1) + ' s Flug');
       }
     }
@@ -290,7 +261,7 @@
       }
       const p = ER.world(Ln, a.s, a.d, 0), A = ER.at(Ln, a.s);
       a.ph += dt * a.v * .4;
-      a.g.position.copy(p); if (a.crashed > 0) { a.g.rotation.set(1.2, A.h + Math.PI + a.crashed, .8); } else a.g.rotation.set(Math.atan(A.g) * .8, A.h + Math.PI + clamp((a.d - (a.pd || a.d)) * 6, -.5, .5), Math.sin(a.ph) * .08 + A.bs);
+      a.g.position.copy(p); { const ud = a.g.userData; if (ud.rider) { const ps = a.crashed > 0 ? 'sprawl' : (ud.v.fam === 'ski' && a.v > 14 ? 'tuck' : ud.pose); ER.poseRider(ud.rider, ps, Math.min(1, dt * 5), a.crashed > 0 ? .8 : 0, S.t); } } if (a.crashed > 0) { a.g.rotation.set(1.2, A.h + Math.PI + a.crashed, .8); } else a.g.rotation.set(Math.atan(A.g) * .8, A.h + Math.PI + clamp((a.d - (a.pd || a.d)) * 6, -.5, .5), Math.sin(a.ph) * .08 + A.bs);
       a.pd = a.d;
     }
   }
@@ -300,7 +271,12 @@
     if (PL.crash) return;
     PL.crash = { why, speed: Math.round((speed || PL.v) * 3.6), t: 0, spin: (Math.random() - .5) * 8, roll: (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 4), vx: PL.v };
     S.state = 'crash'; SAVE.stats.crashes++; persist();
-    SFX.crash(); drawCracks();
+    const cliff = why === 'Abgestürzt';
+    RAG = ER.Ragdoll(scene, S.line, PL.veh, PL.veh.adv ? { c1: PL.veh.c1, c2: PL.veh.c2, helm: SAVE.custom.helm } : SAVE.custom, PL, { cliff, g: S.gravity, up: /Landung|gelandet/.test(why) ? 1 : 2.5, spin: /Baum|Felsen|Hindernis|Eiszapfen|Haus|Bande|Eiswand/.test(why) ? 10 : 4, side: cliff ? Math.sign(PL.d) : 0 });
+    RAG.onHit = (k) => { SFX.land(k); };
+    SPRAY.burst(ER.world(S.line, PL.s, PL.d, .3), 90, 7); VM.visible = false;
+    PL.crash.cam = camera.position.clone(); PL.crash.look = new T.Vector3();
+    SFX.crash();
     $('flash').classList.remove('hide'); $('flash').style.opacity = 1;
   }
   function drawCracks() {
@@ -312,12 +288,12 @@
     c.classList.remove('hide');
   }
   function updateCrash(dt) {
-    const C = PL.crash; C.t += dt;
+    const C = PL.crash; C.t += dt; if (RAG) RAG.update(dt, SPRAY);
     // Kamera überschlägt sich
     C.vx = Math.max(0, C.vx - 14 * dt);
     PL.s += C.vx * dt * .6; PL.y = Math.max(ER.surfY(S.line, PL.s, PL.d) + .3, PL.y + (1.4 - C.t * 4) * dt);
-    $('flash').style.opacity = Math.max(0, 1 - C.t * 2.5);
-    if (C.t > 1.3 && $('crashScr').classList.contains('hide')) {
+    $('flash').style.opacity = Math.max(0, .85 - C.t * 7);
+    if (C.t > 2.4 && $('crashScr').classList.contains('hide')) {
       $('crashWhy').textContent = C.why; $('crashStat').textContent = `${C.speed} km/h · ${Math.round(clamp((PL.s - S.line.start) / (S.line.finish - S.line.start), 0, 1) * 100)} % der Strecke`;
       $('crashScr').classList.remove('hide'); C.auto = 4;
     }
@@ -344,15 +320,31 @@
     let yaw = heading + Math.PI, pitch = CAM.pitch, roll = CAM.roll;
     if (PL.crash) { const c = PL.crash.t; roll += PL.crash.roll * Math.min(1.2, c); pitch += Math.sin(c * 5) * .8 * Math.max(0, 1 - c / 2); yaw += PL.crash.spin * Math.min(.6, c) * .3; py = Math.max(py - c * 1.2, ER.surfY(Ln, PL.s, PL.d) + .25); }
     camera.position.set(px, py, pz); camera.rotation.set(pitch, yaw, roll);
+    if (PL.crash && RAG && PL.crash.t > .12) {
+      const c = PL.crash, rp = RAG.pos(vTmp2), b0 = RAG.bodies[0], A0 = ER.at(Ln, b0.s);
+      const k = Math.min(1, (c.t - .12) * 1.6), dir = A0.h, back = 5.5 + Math.min(3, c.t * 1.2);
+      const want = new T.Vector3(rp.x - Math.sin(dir) * back + Math.cos(dir) * 2.2, Math.max(rp.y + 2.2, ER.surfY(Ln, b0.s - back, b0.d) + 1.4), rp.z - Math.cos(dir) * back - Math.sin(dir) * 2.2);
+      c.cam.lerp(want, Math.min(1, dt * 4 * k + .02)); c.look.lerp(rp, c.t < .3 ? 1 : Math.min(1, dt * 8));
+      camera.position.copy(c.cam); camera.lookAt(c.look); camera.rotation.z += Math.sin(c.t * 20) * .02 * Math.max(0, 1 - c.t);
+    }
     const sp = clamp(PL.v / 45, 0, 1.2);
     CAM.fov = lerp(CAM.fov, 70 + sp * 26 + (PL.air ? 4 : 0), Math.min(1, dt * 3)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
     // Ego-Modell wippt
-    const ud = VM.userData, t = performance.now() / 1000;
-    VM.position.set(Math.sin(t * 1.7) * .006, (PL.air ? .05 : 0) + Math.sin(PL.s * .9) * .004 * sp, 0); VM.rotation.set(PL.air ? -.1 : 0, PL.yr * .1, PL.lean * .4);
-    if (ud.skis) ud.skis.forEach((s, i) => { s.rotation.y = -PL.steerS * .18 + (i ? .02 : -.02) * (PL.v < 4 ? 4 : 0); s.position.x = (i ? .17 : -.17) + (S.state === 'race' && PL.v < 6 && (K.KeyS || TI.brake) ? (i ? .1 : -.1) : 0); });
-    if (ud.board) ud.board.rotation.set(0, .5 - PL.steerS * .25, PL.steerS * .12);
-    const tuck = S.state === 'race' && (K.KeyW || K.ArrowUp || TI.tuck);
-    for (const sx of [-1, 1]) { const gl = ud['gl' + sx]; if (gl) gl.position.y += ((tuck ? -.42 : -.33) - gl.position.y) * Math.min(1, dt * 8); const p = ud['pole' + sx]; if (p) p.rotation.x = tuck ? -1.45 : -.9 + Math.sin(t * 3 + sx) * .03; }
+    const t = performance.now() / 1000, racing = S.state === 'race';
+    const off = FPS ? FPS.off : vTmp2.set(0, 0, 0); VM.position.set(off.x + Math.sin(t * 1.7) * .004, off.y + (PL.air ? .04 : 0), off.z); VM.rotation.set(PL.air ? -.06 : 0, PL.yr * .08, PL.lean * .35);
+    const tuckOn = racing && !!(K.KeyW || K.ArrowUp || TI.tuck), brakeOn = racing && !!(K.KeyS || K.ArrowDown || TI.brake);
+    ER.animFP(FPS, { steer: PL.steerS, tuck: tuckOn, brake: brakeOn, air: PL.air, v: PL.v, slide: PL.slide || 0, start: racing && tuckOn && S.t < 6, dt });
+    // Spray an Kufen/Kanten
+    if (!PL.crash && !PL.air && (racing || S.state === 'finish') && PL.v > 3) {
+      const hd = A.h + PL.yr, fx0 = Math.sin(hd), fz0 = Math.cos(hd), rx0 = -Math.cos(hd), rz0 = Math.sin(hd);
+      const amt = (Math.abs(PL.steerS) * .8 + (PL.slide || 0) * 3 + (brakeOn ? 1.5 : 0)) * Math.min(1, PL.v / 20) + (A.sf === 2 ? .5 : 0);
+      const n = Math.min(8, amt * 5 * dt * 60 * .2 + (Math.random() < .25 ? 1 : 0));
+      const sideK = PL.steerS > 0 ? -1 : 1;
+      for (let i = 0; i < n; i++) { const p = ER.world(Ln, PL.s - .2, PL.d + sideK * .3 * Math.random(), .08); SPRAY.emit(p, -fx0 * PL.v * .25 + rx0 * sideK * 3 * amt, 1.2 + amt, -fz0 * PL.v * .25 + rz0 * sideK * 3 * amt, 1.6); }
+      if (PL.s - trailS > .6) { trailS = PL.s; const fam = v.fam; TRAIL.add(Ln, PL.s - 1.2, PL.d, fam === 'board' ? 0 : fam === 'ski' ? .13 : v.base === 'bob' ? .32 : .24, fam === 'board' ? .14 : .035); }
+    }
+    if (PL.justLanded) { SPRAY.burst(ER.world(Ln, PL.s, PL.d, .1), 20 + PL.justLanded * 6, 2 + PL.justLanded * .4); PL.justLanded = 0; }
+    SPRAY.update(dt);
     // Schnee: weht an der Kamera vorbei (Geschwindigkeitsgefühl)
     const arr = snowGeo.attributes.position.array, fwdX = Math.sin(heading) * PL.v, fwdZ = Math.cos(heading) * PL.v, wind = S.wx ? S.wx.wind : 0;
     for (let i = 0; i < SNOWN; i++) { const o = i * 3; arr[o] -= (fwdX + -Math.cos(heading) * wind * 4) * dt; arr[o + 1] -= (1.4 + PL.vy * .3) * dt; arr[o + 2] -= (fwdZ + Math.sin(heading) * wind * 4) * dt;
@@ -366,6 +358,8 @@
     const k = clamp((PL.v - 18) / 26, 0, 1) * (PL.crash ? 0 : 1);
     if (k > 0) { const w = fx.width, h = fx.height, cx = w / 2, cy = h * .45; fxg.strokeStyle = `rgba(255,255,255,${.06 + k * .22})`; fxg.lineWidth = 1;
       for (let i = 0; i < 24 * k + 4; i++) { const a = Math.random() * 6.28, r0 = (.35 + Math.random() * .3) * Math.max(w, h), l = 30 + k * 90; fxg.beginPath(); fxg.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); fxg.lineTo(cx + Math.cos(a) * (r0 + l), cy + Math.sin(a) * (r0 + l)); fxg.stroke(); } }
+    if (!PL.crash && S.wx && S.wx.snow > .15 && Math.random() < S.wx.snow * dt * (6 + PL.v * .3)) goggle.push({ x: Math.random(), y: Math.random() * .8, r: 1.5 + Math.random() * 3, l: 1 + Math.random() * 1.5, a: 0 });
+    for (let i = goggle.length - 1; i >= 0; i--) { const q = goggle[i]; q.a += dt; if (q.a > q.l) { goggle.splice(i, 1); continue; } const al = Math.min(1, q.a * 6) * (1 - q.a / q.l) * .8; fxg.fillStyle = 'rgba(235,245,255,' + al.toFixed(3) + ')'; fxg.beginPath(); fxg.arc(q.x * fx.width, q.y * fx.height, q.r * (1 + q.a / q.l * .5), 0, 6.283); fxg.fill(); }
     $('vig').style.opacity = .25 + k * .55;
   }
 
@@ -431,7 +425,7 @@
     const A = ER.at(S.line, menuS), p = ER.world(S.line, menuS, Math.sin(menuS / 60) * A.hw * .5, 2.2);
     camera.position.copy(p); const ah = ER.at(S.line, menuS + 10);
     camera.rotation.set(Math.atan(ah.g) * .8 - .08, A.h + Math.PI + Math.sin(menuS / 90) * .25, -A.bs * .5 + Math.sin(menuS / 40) * .05); camera.fov = 80; camera.updateProjectionMatrix();
-    VM.visible = false;
+    VM.visible = false; SKY.mesh.position.copy(camera.position);
     const arr = snowGeo.attributes.position.array; for (let i = 0; i < SNOWN; i++) { arr[i * 3 + 1] -= 1.5 * dt; if (arr[i * 3 + 1] < -15) arr[i * 3 + 1] += 30; } snowGeo.attributes.position.needsUpdate = true; snow.position.copy(camera.position);
     fxg.clearRect(0, 0, fx.width, fx.height);
   }
@@ -441,7 +435,7 @@
   function loop(now) {
     requestAnimationFrame(loop);
     let dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
-    if (S.state === 'pause') { renderer.render(scene, camera); return; }
+    if (S.state === 'pause') { draw(); return; }
     const inp = input();
     if (S.state === 'count') {
       S.cd -= dt; S.t += dt; const n = Math.ceil(S.cd);
@@ -455,13 +449,13 @@
       updateCamera(dt); hud(dt); updateWeather(dt);
       music(clamp(PL.v / 40, 0, 1));
     } else if (S.state === 'crash') {
-      const sd = dt * (PL.crash.t < .9 ? .35 : 1); updateCrash(sd); updateAI(sd); updateCamera(sd);
+      const sd = dt * (PL.crash.t < .25 ? .2 : PL.crash.t < 1.1 ? .4 : 1); updateCrash(sd); updateAI(sd); updateCamera(sd);
       if (AC) { windG.gain.setTargetAtTime(0, AC.currentTime, .2); scrapeG.gain.setTargetAtTime(0, AC.currentTime, .05); }
     } else if (S.state === 'finish') {
       physics(dt, { steer: 0, tuck: 0, brake: 1, jump: 0 }); PL.v = Math.max(0, PL.v - 8 * dt); updateAI(dt); updateCamera(dt); hud(dt); updateWeather(dt);
     } else { menuCam(dt); updateWeather(dt); if (AC) { windG.gain.setTargetAtTime(.04, AC.currentTime, .5); scrapeG.gain.setTargetAtTime(0, AC.currentTime, .1); } }
     if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('on'); }
-    renderer.render(scene, camera);
+    draw();
   }
   function bigText(t) { const e = $('big'); e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
 

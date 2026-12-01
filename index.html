@@ -72,10 +72,10 @@ button{font-family:inherit;cursor:pointer}
 #wx{font-size:12px;color:var(--mut);text-align:right}
 #prog{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,44vw);height:4px;background:rgba(255,255,255,.18);border-radius:2px}
 #progI{height:100%;background:#fff;border-radius:2px}#progDots i{position:absolute;top:-3px;width:10px;height:10px;margin-left:-5px;border-radius:50%;border:1px solid rgba(0,0,0,.4)}
-#spdW{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);text-align:center}
+#spdW{position:absolute;right:26px;bottom:max(18px,env(safe-area-inset-bottom));text-align:right}@media (pointer:coarse){#spdW{right:auto;left:50%;top:30px;bottom:auto;transform:translateX(-50%);text-align:center}#spdW #spd{font-size:38px}}
 #spd{font-family:Rajdhani,sans-serif;font-weight:700;font-size:64px;line-height:.85;text-shadow:0 2px 16px rgba(0,0,0,.55)}
 #spdU{font-size:12px;letter-spacing:.3em;color:var(--mut)}
-#spdBarW{width:160px;height:3px;background:rgba(255,255,255,.15);margin:6px auto 0;border-radius:2px;overflow:hidden}#spdBar{height:100%;background:linear-gradient(90deg,var(--ice),var(--hot))}
+#spdBarW{width:160px;height:3px;background:rgba(255,255,255,.15);margin:6px 0 0 auto;border-radius:2px;overflow:hidden}#spdBar{height:100%;background:linear-gradient(90deg,var(--ice),var(--hot))}
 #trackTag{position:absolute;left:16px;bottom:max(16px,env(safe-area-inset-bottom));font-size:12px;color:var(--mut)}#trackName{font-family:Rajdhani,sans-serif;font-size:20px;color:var(--txt);font-weight:700}
 #big{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-family:Rajdhani,sans-serif;font-weight:700;font-size:clamp(80px,18vw,180px);opacity:0;pointer-events:none;text-shadow:0 6px 30px rgba(0,0,0,.5)}
 #big.pop{animation:pop 1s ease-out}@keyframes pop{0%{opacity:1;transform:translate(-50%,-50%) scale(1.6)}60%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(.9)}}
@@ -180,8 +180,9 @@ button{font-family:inherit;cursor:pointer}
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/data.js?v=2"></script>
-<script src="js/track.js?v=1"></script>
-<script src="js/main.js?v=2"></script>
+<script src="js/track.js?v=2"></script>
+<script src="js/rider.js?v=1"></script>
+<script src="js/main.js?v=3"></script>
 <script src="advent-core.js?v=1"></script>
 <script src="advent.js?v=1"></script>
 <script src="lang-core.js?v=1"></script>
