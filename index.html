@@ -95,16 +95,16 @@ button{font-family:inherit;cursor:pointer}
 #finTime{font-family:Rajdhani,sans-serif;font-size:26px;margin:4px 0}#finMedal{font-size:16px;margin:6px 0}#finRew{color:var(--ice);font-size:14px;margin-bottom:16px}
 /* Touch */
 #touch{position:fixed;inset:0;pointer-events:none}
-.tz{position:absolute;bottom:0;top:30%;width:34%;pointer-events:auto}
+#tSteer{position:absolute;left:0;bottom:0;top:28%;width:55%;pointer-events:auto}#tSteer span{position:absolute;left:24px;top:8px;font:700 15px sans-serif;opacity:.35;color:#fff}#tKnob{position:fixed;display:none;width:60px;height:60px;border-radius:50%;background:rgba(159,216,255,.35);border:2px solid rgba(255,255,255,.6);pointer-events:none;z-index:5}.tz{display:none}
 #tL{left:0}#tR{right:0}
 .tz.on{background:linear-gradient(90deg,rgba(159,216,255,.08),transparent)}#tR.on{background:linear-gradient(270deg,rgba(159,216,255,.08),transparent)}
 .tz em{position:absolute;bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px));font-style:normal;font-size:40px;opacity:.35}#tL em{left:22px}#tR em{right:22px}
-#tBtns{position:absolute;left:50%;transform:translateX(-50%);bottom:max(110px,calc(env(safe-area-inset-bottom) + 100px));display:flex;gap:10px;pointer-events:auto}
+#tBtns{position:absolute;right:max(14px,env(safe-area-inset-right));bottom:max(104px,calc(env(safe-area-inset-bottom) + 96px));display:grid;grid-template-columns:repeat(2,auto);gap:10px;pointer-events:auto}#tBtns button small{display:block;font-size:10px;opacity:.7}#tBtns #tTuck{grid-column:1/-1}#tTuck.on{background:#2f8cff!important;color:#fff}
 #tBtns button{width:64px;height:64px;border-radius:50%;background:rgba(10,20,36,.5);border:1px solid var(--line);color:var(--txt);font-weight:700;font-size:12px}
 #tBtns button.on{background:rgba(159,216,255,.35)}
 #tPause{position:absolute;right:12px;top:max(70px,calc(env(safe-area-inset-top) + 60px));pointer-events:auto;background:rgba(10,20,36,.5);border:1px solid var(--line);color:var(--txt);border-radius:10px;width:40px;height:40px}
 @media (max-width:760px){.mgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.mb{padding:12px 10px}.mb b{font-size:20px}.mb.pri{grid-column:1/-1}#pos{font-size:40px}#spd{font-size:48px}#time{font-size:22px}.panel{padding:12px;border-radius:16px}.ph h2{font-size:24px}#trackTag{display:none}#prog{top:auto;bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));width:60vw}.cRow span{width:100%}}
-@media (max-height:520px){#menu{padding-bottom:12px}.logo{font-size:52px}.sub{margin:2px 0 8px;font-size:13px}.mgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.mb.pri{grid-column:auto}.mb{padding:8px}.mb b{font-size:16px}.mb span{display:none}.tz em,#tBtns{bottom:12px}}
+@media (max-height:520px){#menu{padding-bottom:12px}.logo{font-size:52px}.sub{margin:2px 0 8px;font-size:13px}.mgrid{grid-template-columns:repeat(5,minmax(0,1fr))}.mb.pri{grid-column:auto}.mb{padding:8px}.mb b{font-size:16px}.mb span{display:none}.tz em,#tBtns{bottom:92px}}
 </style>
 </head>
 <body>
@@ -161,8 +161,8 @@ button{font-family:inherit;cursor:pointer}
 <div id="toast"></div>
 
 <div id="touch" class="hide">
-  <div class="tz" id="tL"><em>◀</em></div><div class="tz" id="tR"><em>▶</em></div>
-  <div id="tBtns"><button id="tBrake">BREMSE</button><button id="tTuck">HOCKE</button><button id="tJump">SPRUNG</button></div>
+  <div id="tSteer"><span>◀ wischen zum Lenken ▶</span></div><div id="tKnob"></div>
+  <div id="tBtns"><button id="tTuck">HOCKE<small>an/aus</small></button><button id="tBrake">BREMSE</button><button id="tJump">SPRUNG</button></div>
   <button id="tPause">II</button>
 </div>
 
@@ -182,8 +182,8 @@ button{font-family:inherit;cursor:pointer}
 <script src="js/data.js?v=2"></script>
 <script src="js/track.js?v=2"></script>
 <script src="js/rider.js?v=3"></script>
-<script src="js/main.js?v=5"></script>
-<script src="advent-core.js?v=1"></script>
+<script src="js/main.js?v=6"></script>
+<script src="advent-core.js?v=20261202p"></script>
 <script src="advent.js?v=1"></script>
 <script src="lang-core.js?v=1"></script>
 <script src="lang.js?v=1"></script>

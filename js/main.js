@@ -92,12 +92,18 @@
   addEventListener('blur', () => { for (const k in K) K[k] = false; });
   const TI = { l: 0, r: 0, tuck: 0, brake: 0, jump: 0 };
   function bindTouch(id, key) { const b = $(id); if (!b) return; const on = (e) => { e.preventDefault(); TI[key] = 1; initAudio(); b.classList.add('on'); }, off = (e) => { e.preventDefault(); TI[key] = 0; b.classList.remove('on'); }; b.addEventListener('touchstart', on, { passive: false }); b.addEventListener('touchend', off, { passive: false }); b.addEventListener('touchcancel', off, { passive: false }); b.addEventListener('mousedown', on); b.addEventListener('mouseup', off); b.addEventListener('mouseleave', off); }
-  bindTouch('tL', 'l'); bindTouch('tR', 'r'); bindTouch('tTuck', 'tuck'); bindTouch('tBrake', 'brake'); bindTouch('tJump', 'jump');
+  bindTouch('tBrake', 'brake'); bindTouch('tJump', 'jump');
+  { const pad = $('tSteer'), knob = $('tKnob'); let id = null, x0 = 0; TI.ax = 0;
+    if (pad) { pad.addEventListener('touchstart', (e) => { const t = e.changedTouches[0]; id = t.identifier; x0 = t.clientX; initAudio(); knob.style.left = (t.clientX - 30) + 'px'; knob.style.top = (t.clientY - 30) + 'px'; knob.style.display = 'block'; e.preventDefault(); }, { passive: false });
+      pad.addEventListener('touchmove', (e) => { for (const t of e.changedTouches) if (t.identifier === id) { TI.ax = clamp((t.clientX - x0) / 70, -1, 1); knob.style.transform = 'translateX(' + (TI.ax * 34) + 'px)'; } e.preventDefault(); }, { passive: false });
+      const end = (e) => { for (const t of e.changedTouches) if (t.identifier === id) { id = null; TI.ax = 0; knob.style.display = 'none'; knob.style.transform = ''; } }; pad.addEventListener('touchend', end); pad.addEventListener('touchcancel', end); }
+    const tk = $('tTuck'); if (tk) tk.addEventListener('touchstart', (e) => { e.preventDefault(); initAudio(); TI.tuckLock = !TI.tuckLock; tk.classList.toggle('on', TI.tuckLock); }, { passive: false }); }
+  // Hocke: Antippen statt Halten
   function input() {
     let steer = 0, tuck = 0, brake = 0, jump = 0;
     if (K.KeyA || K.ArrowLeft) steer -= 1; if (K.KeyD || K.ArrowRight) steer += 1;
     if (K.KeyW || K.ArrowUp) tuck = 1; if (K.KeyS || K.ArrowDown) brake = 1; if (K.Space) jump = 1;
-    steer += TI.r - TI.l; if (TI.tuck) tuck = 1; if (TI.brake) brake = 1; if (TI.jump) jump = 1;
+    steer += (TI.r || 0) - (TI.l || 0) + (TI.ax || 0); if (TI.tuck || TI.tuckLock) tuck = 1; if (TI.brake) brake = 1; if (TI.jump) jump = 1;
     const gp = navigator.getGamepads ? [...navigator.getGamepads()].find((g) => g) : null;
     if (gp) { if (Math.abs(gp.axes[0]) > .12) steer += gp.axes[0]; if (gp.buttons[7] && gp.buttons[7].value > .2) tuck = 1; if (gp.buttons[6] && gp.buttons[6].value > .2) brake = 1; if (gp.buttons[0] && gp.buttons[0].pressed) jump = 1; if (gp.buttons[9] && gp.buttons[9].pressed && S.state === 'race') pause(); }
     return { steer: clamp(steer * SAVE.set.sens, -1, 1), tuck, brake, jump };
@@ -130,9 +136,9 @@
       // Gegner: Mischung aus Fahrzeugfamilien, Stärke wächst mit der Schwierigkeit
       const r = ER.rng(t.seed + 99), fam = v.fam;
       for (let n = 0; n < 5; n++) {
-        const pool = ER.VEH.filter((x) => !x.adv && (r() < .6 ? x.fam === fam : true) && x.tierI <= Math.min(3, Math.floor(t.diff / 1.5)));
+        let pool = ER.VEH.filter((x) => !x.adv && (r() < .6 ? x.fam === fam : true) && x.tierI <= Math.min(3, Math.floor(t.diff / 1.5)) && (t.diff >= 4 || x.vmax <= v.vmax * (t.diff < 2 ? .98 : 1.06))); if (!pool.length) pool = [v];
         const av = pool[Math.floor(r() * pool.length)];
-        const skill = .8 + t.diff * .035 + r() * .07 - n * .012;
+        const skill = (t.diff < 2 ? .66 : t.diff < 4 ? .74 : .8) + t.diff * .03 + r() * .06 - n * .015;
         const a = { veh: av, name: AINAMES[(t.i + n * 3) % AINAMES.length], s: S.line.start + 16 + (n < 2 ? 3 + n * 3 : -3 - (n - 2) * 3), d: (n % 2 ? 1 : -1) * (1.6 + (n % 3) * .9), v: 0, skill, crashed: 0, ph: r() * 6, col: ['#ffb020', '#2fd07a', '#9b5cff', '#00d4d4', '#ff4fb0'][n] };
         a.g = aiMesh(av, a.col); AI.push(a);
       }
@@ -250,7 +256,7 @@
         const acc = clamp(-S.gravity * A.g * .9 - v.drag * a.v * a.v * .7, -6, 9);
         a.v = a.v < target ? Math.min(target, a.v + Math.max(1.5, acc) * dt) : Math.max(target, a.v - 7 * dt);
         // Gummiband: Abstand zum Spieler nicht zu groß werden lassen
-        const gap = a.s - PL.s; if (S.state === 'race') { if (gap > 80) a.v *= 1 - .08 * dt; else if (gap < -60) a.v *= 1 + .06 * dt; }
+        const gap = a.s - PL.s; if (S.state === 'race') { if (gap > (S.track.diff < 3 ? 35 : 80)) a.v *= 1 - (S.track.diff < 3 ? .2 : .08) * dt; else if (gap < -60) a.v *= 1 + .06 * dt; }
         let dT = clamp(-Math.sign(ER.at(Ln, a.s + 15).k) * A.hw * .45 * Math.min(1, Math.abs(ER.at(Ln, a.s + 15).k) * 40), -A.hw + 1, A.hw - 1);
         for (const o of Ln.obst) { if (o.s < a.s) continue; if (o.s > a.s + 25) break; if (Math.abs(o.d - dT) < o.r + 1) dT = o.d + (o.d > 0 ? -1 : 1) * (o.r + 1.6); }
         for (const b of AI) if (b !== a && Math.abs(b.s - a.s) < 4 && Math.abs(b.d - a.d) < 1.2) dT += a.d > b.d ? 1 : -1;
@@ -306,7 +312,7 @@
   function updateCamera(dt) {
     const Ln = S.line, v = PL.veh, A = ER.at(Ln, PL.s);
     const camH = v.camH + (PL.air ? .05 : 0);
-    ER.world(Ln, PL.s, PL.d, 0, vTmp); vTmp.y = PL.y + camH;
+    ER.world(Ln, PL.s, PL.d, 0, vTmp); vTmp.y = PL.y + camH * (1 - Math.min(.22, PL.v / 110));
     const heading = A.h + PL.yr;
     const ahead = ER.at(Ln, PL.s + 8 + PL.v * .3);
     const tp = PL.air ? -Math.atan2(-PL.vy, Math.max(4, PL.v)) * .6 : Math.atan(ahead.g) * .85;
@@ -315,7 +321,7 @@
     CAM.roll = lerp(CAM.roll, A.bs * .6 + PL.lean, Math.min(1, dt * 6));
     PL.shake = Math.max(0, PL.shake - dt * 2.2);
     const rough = A.sf === 2 ? .5 : A.sf === 3 ? .7 : .25;
-    const sh = (PL.shake * .05 + (PL.air ? 0 : Math.max(0, PL.v - 12) * .0012 * rough)) * SAVE.set.shake;
+    const sh = (PL.shake * .05 + (PL.air ? 0 : Math.max(0, PL.v - 5) * .0034 * (rough + .3))) * SAVE.set.shake;
     let px = vTmp.x + (Math.random() - .5) * sh, py = vTmp.y + (Math.random() - .5) * sh, pz = vTmp.z + (Math.random() - .5) * sh;
     let yaw = heading + Math.PI, pitch = CAM.pitch, roll = CAM.roll;
     if (PL.crash) { const c = PL.crash.t; roll += PL.crash.roll * Math.min(1.2, c); pitch += Math.sin(c * 5) * .8 * Math.max(0, 1 - c / 2); yaw += PL.crash.spin * Math.min(.6, c) * .3; py = Math.max(py - c * 1.2, ER.surfY(Ln, PL.s, PL.d) + .25); }
@@ -328,7 +334,7 @@
       camera.position.copy(c.cam); camera.lookAt(c.look); camera.rotation.z += Math.sin(c.t * 20) * .02 * Math.max(0, 1 - c.t);
     }
     const sp = clamp(PL.v / 45, 0, 1.2);
-    CAM.fov = lerp(CAM.fov, 70 + sp * 26 + (PL.air ? 4 : 0), Math.min(1, dt * 3)); camera.fov = CAM.fov; camera.updateProjectionMatrix();
+    CAM.fov = lerp(CAM.fov, 66 + Math.min(1.15, PL.v / 30) * 30 + (PL.air ? 4 : 0), Math.min(1, dt * 3)); void sp; camera.fov = CAM.fov; camera.updateProjectionMatrix();
     // Ego-Modell wippt
     const t = performance.now() / 1000, racing = S.state === 'race';
     const off = FPS ? FPS.off : vTmp2.set(0, 0, 0); VM.position.set(off.x + Math.sin(t * 1.7) * .004, off.y + (PL.air ? .04 : 0), off.z); VM.rotation.set(PL.air ? -.06 : 0, PL.yr * .08, PL.lean * .35);
