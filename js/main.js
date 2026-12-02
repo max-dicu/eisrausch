@@ -120,7 +120,7 @@
     clearRace();
     S.track = t; S.line = ER.buildLine(t); S.grp = ER.buildTrack(S.line, scene);
     // Licht und Wetter je nach Strecke
-    if (!t.todFix) { t.todFix = t.special === 'hoehle' || t.tod === 'Nacht' && t.special ? t.tod : null; } if (!t.todFix) { let h = 12; try { h = +new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', hour12: false }).format(new Date()) % 24; } catch (er) { /* egal */ } t.tod = h >= 5 && h < 10 ? 'Morgen' : h < 17 ? 'Mittag' : h < 21 ? 'Abend' : 'Nacht'; }
+    if (!t.todFix) { t.todFix = t.special === 'hoehle' || t.tod === 'Nacht' && t.special ? t.tod : null; } if (!t.todFix) { let h = 12; try { h = parseInt(new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', hour12: false }).format(new Date()), 10) % 24; } catch (er) { /* egal */ } t.tod = h >= 5 && h < 10 ? 'Morgen' : h < 17 ? 'Mittag' : h < 21 ? 'Abend' : 'Nacht'; }
     const night = t.tod === 'Nacht', eve = t.tod === 'Abend', sky = new T.Color(t.sky);
     if (night) sky.multiplyScalar(.6).lerp(new T.Color(0x34466e), .3); else if (eve) sky.lerp(new T.Color(0xff9a70), .35);
     S.sky = sky; scene.background = sky.clone(); scene.fog.color.copy(sky); S.night = night; S.eve = eve;
