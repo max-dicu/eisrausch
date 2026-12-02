@@ -120,10 +120,11 @@
     clearRace();
     S.track = t; S.line = ER.buildLine(t); S.grp = ER.buildTrack(S.line, scene);
     // Licht und Wetter je nach Strecke
+    if (!t.todFix) { t.todFix = t.special === 'hoehle' || t.tod === 'Nacht' && t.special ? t.tod : null; } if (!t.todFix) { let h = 12; try { h = +new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: 'numeric', hour12: false }).format(new Date()) % 24; } catch (er) { /* egal */ } t.tod = h >= 5 && h < 10 ? 'Morgen' : h < 17 ? 'Mittag' : h < 21 ? 'Abend' : 'Nacht'; }
     const night = t.tod === 'Nacht', eve = t.tod === 'Abend', sky = new T.Color(t.sky);
-    if (night) sky.multiplyScalar(.35); else if (eve) sky.lerp(new T.Color(0xff9a70), .35);
+    if (night) sky.multiplyScalar(.6).lerp(new T.Color(0x34466e), .3); else if (eve) sky.lerp(new T.Color(0xff9a70), .35);
     S.sky = sky; scene.background = sky.clone(); scene.fog.color.copy(sky); S.night = night; S.eve = eve;
-    hemi.intensity = night ? .35 : .62; hemi.color.set(eve ? 0xffd8b8 : 0xdfefff); sun.intensity = night ? .08 : eve ? .5 : .62; sun.color.set(eve ? 0xffb080 : 0xffffff);
+    hemi.intensity = night ? .5 : .62; hemi.color.set(eve ? 0xffd8b8 : 0xdfefff); sun.intensity = night ? .26 : eve ? .5 : .62; if (night) sun.color.set(0xb0c4ff); sun.color.set(eve ? 0xffb080 : 0xffffff);
     headlamp.intensity = night || t.special === 'hoehle' ? 1.6 : 0; vmLamp.intensity = headlamp.intensity ? 1.2 : 0; vmHemi.intensity = night ? .4 : .75; vmSun.intensity = night ? .1 : eve ? .55 : .7; vmSun.color.set(eve ? 0xffb080 : 0xffffff);
     aurora.visible = t.special === 'nordlicht'; moonEarth.visible = t.special === 'mond';
     lavaGlow.intensity = t.special === 'vulkan' ? 2.2 : 0;
