@@ -3,7 +3,7 @@
 (function () {
   const ER = window.ER, T = THREE, $ = (id) => document.getElementById(id);
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), lerp = (a, b, t) => a + (b - a) * t;
-  const isTouch = matchMedia('(pointer:coarse)').matches;
+  const isTouch = (matchMedia('(pointer:coarse)').matches || (navigator.maxTouchPoints > 1 && /Macintosh|iPad/.test(navigator.userAgent)));
   const G0 = 9.81;
 
   // ================= SPEICHER =================
